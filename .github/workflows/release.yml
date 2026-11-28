@@ -1,0 +1,29 @@
+name: Pubblica release
+
+on:
+  push:
+    branches: [main]
+    paths: ["apk/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leggi versione
+        id: v
+        run: echo "version=$(tr -d '[:space:]' < apk/VERSION)" >> "$GITHUB_OUTPUT"
+      - name: Prepara APK
+        run: cp apk/openbortv.apk "openbortv-v${{ steps.v.outputs.version }}.apk"
+      - name: Crea release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.version }}
+          name: OpenBOR TV v${{ steps.v.outputs.version }}
+          body_path: apk/NOTE.md
+          files: openbortv-v${{ steps.v.outputs.version }}.apk
+          make_latest: true
