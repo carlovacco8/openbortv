@@ -1,2 +1,2 @@
-- Se l'app si chiude per un errore, all'avvio successivo mostra il messaggio d'errore dentro la finestra iniziale, così si può fotografare e correggere.
-- Controlli in più per evitare chiusure quando compare la finestra iniziale.
+- I `.pak` vengono cercati in tutta la memoria interna e nelle chiavette USB, anche nelle sottocartelle (per esempio `ROMs/OpenBOR`), fino a 6 livelli di profondità.
+- Vengono saltate solo la cartella `Android` e le cartelle nascoste.
