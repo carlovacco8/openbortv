@@ -1,4 +1,1 @@
-- Nessuna finestra di dialogo: la schermata iniziale ora è un semplice testo bianco su nero, ben leggibile sulla TV.
-- Dopo la ricerca dei pak: premi un tasto qualsiasi del joypad per avviare OpenBOR, oppure Indietro per uscire.
-- Tutti i pak vengono messi nella cartella del gioco: il gioco si sceglie dal menu di OpenBOR, col joypad.
-- La schermata iniziale mostra anche le ultime righe del log di OpenBOR e gli eventuali errori dell'app, per capire i problemi.
+- La schermata iniziale mostra solo le righe importanti del log di OpenBOR: video, renderer, errori e avvisi. Serve per capire perché un gioco parte con lo schermo nero.
