@@ -1,6 +1,2 @@
-Scelta della grafica all'avvio, per risolvere lo schermo nero (con l'audio che si sente) in alcuni giochi sulla Shield:
-
-- **A o Start**: grafica normale (OpenGL ES 2)
-- **X**: grafica alternativa 1 (OpenGL ES 1)
-- **Y**: grafica alternativa 2 (software)
-- **Indietro**: esci
+Versione di diagnosi per lo schermo nero:
+- La schermata iniziale mostra le ultime righe del log di OpenBOR, senza gli avvisi ripetuti, e quanti tasti del joypad sono arrivati al gioco.

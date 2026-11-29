@@ -422,6 +422,8 @@ c_copy = c
 
 # ===== TvGameActivity =====
 f_st = F(TG, 'st', '[I')
+f_km = F(TG, 'km', 'I'); f_ku = F(TG, 'ku', 'I'); f_kl = F(TG, 'kl', 'I'); f_ks = F(TG, 'ks', 'I'); f_mn = F(TG, 'mn', 'I'); f_ms = F(TG, 'ms', 'I')
+kSrc = M(KE, 'getSource', 'I', [])
 t_init = M(TG, '<init>', 'V', []); ga_init = M(GA, '<init>', 'V', [])
 t_map = M(TG, 'mapKey', 'I', ['I'])
 t_dke = M(TG, 'dispatchKeyEvent', 'Z', [KE]); ga_dke = M(GA, 'dispatchKeyEvent', 'Z', [KE])
@@ -443,9 +445,14 @@ ct_map = c
 
 # dispatchKeyEvent(KeyEvent)  v0..v3 p0=v4 p1=v5
 c = Code(6, 2)
-c.invoke('virtual', [5], kCode); c.move_result(0)
-c.invoke('virtual', [4, 0], t_map); c.move_result(0)
-c.if_z('ltz', 0, 'sup')
+c.invoke('virtual', [5], kCode); c.move_result(1)
+c.invoke('virtual', [4, 1], t_map); c.move_result(0)
+c.if_z('gez', 0, 'mapped')
+c.iput(1, 4, f_kl); c.invoke('virtual', [5], kSrc); c.move_result(1); c.iput(1, 4, f_ks)
+c.iget(1, 4, f_ku); c.add_lit8(1, 1, 1); c.iput(1, 4, f_ku)
+c.goto('sup')
+c.L('mapped')
+c.iget(1, 4, f_km); c.add_lit8(1, 1, 1); c.iput(1, 4, f_km)
 c.invoke('virtual', [5], kAct); c.move_result(1)
 c.if_z('nez', 1, 'up')
 c.invoke('virtual', [5], kRep); c.move_result(1)
@@ -464,6 +471,8 @@ def and_int(c, a, b, cc): c.raw([0x95 | a << 8, b | cc << 8])
 # dispatchGenericMotionEvent(MotionEvent)  v0..v6 p0=v7 p1=v8
 c = Code(9, 2); P = 7
 c.invoke('virtual', [8], mSrc); c.move_result(0)
+c.iput(0, P, f_ms)
+c.iget(1, P, f_mn); c.add_lit8(1, 1, 1); c.iput(1, P, f_mn)
 c.const32(1, 0x01000010); and_int(c, 0, 0, 1); c.if_2('ne', 0, 1, 'sup')
 c.invoke('virtual', [8], mAct); c.move_result(0)
 c.const4(1, 2); c.if_2('ne', 0, 1, 'sup')
@@ -515,6 +524,7 @@ setCV = M(C, 'setContentView', 'V', [VIEW])
 m_setStatus = M(C, 'setStatus', 'V', [STR]); m_showReady = M(C, 'showReady', 'V', [])
 m_readLog = M(C, 'readLog', STR, []); m_launch = M(C, 'launch', 'V', [STR])
 putExtra = M(INTENT, 'putExtra', INTENT, [STR, STR])
+m_readKeys = M(C, 'readKeys', STR, [])
 m_dke = M(C, 'dispatchKeyEvent', 'Z', [KE]); act_dke = M(ACT, 'dispatchKeyEvent', 'Z', [KE])
 isAvail = M(IS, 'available', 'I', []); isSkip = M(IS, 'skip', 'J', ['J'])
 
@@ -525,7 +535,7 @@ c.invoke('static', [P], setDefH)
 c.new_instance(0, TV); c.invoke('direct', [0, P], tvInit); c.iput_object(0, P, f_tv)
 c.const4(1, -1); c.invoke('virtual', [0, 1], tvColor)
 c.const32(1, 0xff000000); c.invoke('virtual', [0, 1], tvBg)
-c.const32(1, 0x41500000); c.invoke('virtual', [0, 1], tvSize)
+c.const32(1, 0x41400000); c.invoke('virtual', [0, 1], tvSize)
 c.const16(1, 48); c.invoke('virtual', [0, 1, 1, 1, 1], tvPad)
 c.invoke('virtual', [P, 0], setCV)
 c.invoke('virtual', [P], m_startScan); c.return_void()
@@ -636,14 +646,38 @@ c.invoke('virtual', [P], m_readCrash); c.move_result_object(2)
 c.if_z('eqz', 2, 'nc')
 app("\nERRORE DELL'APP (fai una foto e mandala):\n"); c.invoke('virtual', [1, 2], sbApp)
 c.L('nc')
+c.invoke('virtual', [P], m_readKeys); c.move_result_object(2)
+c.if_z('eqz', 2, 'nk')
+app('\n'); c.invoke('virtual', [1, 2], sbApp); app('\n')
+c.L('nk')
 c.invoke('virtual', [P], m_readLog); c.move_result_object(2)
 c.if_z('eqz', 2, 'nl')
-app("\nRighe importanti del log di OpenBOR (video ed errori) - fai una foto:\n"); c.invoke('virtual', [1, 2], sbApp)
+app("\nUltime righe del log di OpenBOR (senza avvisi ripetuti) - fai una foto:\n"); c.invoke('virtual', [1, 2], sbApp)
 c.L('nl')
 c.invoke('virtual', [1], sbStr); c.move_result_object(2)
 c.invoke('virtual', [P, 2], m_setStatus)
 c.return_void()
 n_ready = c
+
+# readKeys -> String|null  v0..v5 p0=v6
+c = Code(7, 1); P = 6
+c.L('ts')
+c.const4(0, 0); c.invoke('virtual', [P, 0], getExt); c.move_result_object(0)
+c.new_instance(1, FILE); c.const_string(2, 'Logs/keys.txt'); c.invoke('direct', [1, 0, 2], fileInit)
+c.invoke('virtual', [1], fexists); c.move_result(2)
+c.if_z('eqz', 2, 'none')
+c.new_instance(2, FIS); c.invoke('direct', [2, 1], fisInit)
+c.const16(3, 600); c.new_array(3, 3, '[B')
+c.invoke('virtual', [2, 3], isRead); c.move_result(4)
+c.invoke('virtual', [2], isClose)
+c.if_z('lez', 4, 'none')
+c.new_instance(0, STR); c.const4(5, 0); c.invoke('direct', [0, 3, 5, 4], strInitB)
+c.L('te')
+c.return_object(0)
+c.L('none'); c.const4(0, 0); c.return_object(0)
+c.L('h'); c.const4(0, 0); c.return_object(0)
+c.try_catch_all('ts', 'te', 'h')
+n_keys = c
 
 # readLog -> filtered important lines   v0..v10 p0=v11
 isRead3 = M(IS, 'read', 'I', ['[B', 'I', 'I'])
@@ -674,17 +708,18 @@ c.array_length(8, 6); c.const4(9, 0)
 c.L('l'); c.if_2('ge', 9, 8, 'end')
 c.aget_object(10, 6, 9)
 c.invoke('virtual', [10], lower); c.move_result_object(1)
-for kw in ['video', 'render', 'error', 'warning', 'fail', 'unable', 'invalid']:
+for kw in ['jumpframe', 'unload', 'release ', 'cache']:
     c.const_string(0, kw); c.invoke('virtual', [1, 0], contains); c.move_result(0)
-    c.if_z('nez', 0, 'match')
-c.goto('next')
+    c.if_z('nez', 0, 'next')
+c.invoke('virtual', [1], M(STR, 'length', 'I', [])); c.move_result(0)
+c.const4(2, 2); c.if_2('lt', 0, 2, 'next')
 c.L('match')
 c.invoke('virtual', [7, 10], sbApp); c.const_string(0, '\n'); c.invoke('virtual', [7, 0], sbApp)
 c.L('next'); c.add_lit8(9, 9, 1); c.goto('l')
 c.L('end')
 c.invoke('virtual', [7], sbLen); c.move_result(8)
 c.invoke('virtual', [7], sbStr); c.move_result_object(0)
-c.const16(9, 1800); c.if_2('le', 8, 9, 'short')
+c.const16(9, 2600); c.if_2('le', 8, 9, 'short')
 c.raw([0x91 | 9 << 8, 8 | 9 << 8])
 c.invoke('virtual', [0, 9], substr); c.move_result_object(0)
 c.L('short')
@@ -741,6 +776,29 @@ c.L('h'); c.return_void()
 c.try_catch_all('ts', 'te', 'h')
 ct_oc = c
 
+t_onPause = M(TG, 'onPause', 'V', []); ga_onPause = M(GA, 'onPause', 'V', [])
+tgExt = M(TG, 'getExternalFilesDir', FILE, [STR])
+# onPause  v0..v4 p0=v5
+c = Code(6, 1); P = 5
+c.invoke('super', [P], ga_onPause)
+c.L('ts')
+c.new_instance(1, SB); c.invoke('direct', [1], sbInit)
+for label, fld in [('Joypad: tasti convertiti ', f_km), (', tasti non convertiti ', f_ku), (' (ultimo codice ', f_kl), (', sorgente ', f_ks), ('), movimenti levetta/croce ', f_mn), (' (sorgente ', f_ms)]:
+    c.const_string(0, label); c.invoke('virtual', [1, 0], sbApp)
+    c.iget(0, P, fld); c.invoke('virtual', [1, 0], sbAppI)
+c.const_string(0, ')'); c.invoke('virtual', [1, 0], sbApp)
+c.invoke('virtual', [1], sbStr); c.move_result_object(1)
+c.const4(0, 0); c.invoke('virtual', [P, 0], tgExt); c.move_result_object(0)
+c.new_instance(2, FILE); c.const_string(3, 'Logs/keys.txt'); c.invoke('direct', [2, 0, 3], fileInit)
+c.new_instance(3, FOS); c.invoke('direct', [3, 2], fosInit)
+c.invoke('virtual', [1], getBytes); c.move_result_object(1)
+c.invoke('virtual', [3, 1], osWrite1); c.invoke('virtual', [3], osClose)
+c.L('te')
+c.L('r'); c.return_void()
+c.L('h'); c.return_void()
+c.try_catch_all('ts', 'te', 'h')
+ct_pause = c
+
 dx = Dex()
 dx.addclass(C, ACT, [RUN, UEH],
             [(f_mode, 2), (f_result, 2), (f_cur, 2), (f_tv, 2)],
@@ -748,8 +806,8 @@ dx.addclass(C, ACT, [RUN, UEH],
             [(m_onCreate, 0x4, n_oc), (m_paksDir, 1, c_paks), (m_libDir, 1, c_lib), (m_moveAll, 1, c_move),
              (m_crashFile, 1, c_cfile), (m_readCrash, 1, c_rcrash), (m_uncaught, 1, c_unc),
              (m_startScan, 1, n_scan), (m_onPerm, 1, n_perm), (m_run, 1, n_run), (m_scanDir, 1, c_dir), (m_copy, 1, c_copy),
-             (m_setStatus, 1, n_set), (m_showReady, 1, n_ready), (m_readLog, 1, n_log), (m_dke, 1, n_dke), (m_launch, 1, n_launch)])
-dx.addclass(TG, GA, [], [(f_st, 2)], [(t_init, 0x10001, ct_init)],
-            [(t_oc, 0x4, ct_oc), (t_map, 1, ct_map), (t_dke, 1, ct_dke), (t_dgm, 1, ct_dgm), (t_dir, 1, ct_dir)])
+             (m_setStatus, 1, n_set), (m_showReady, 1, n_ready), (m_readLog, 1, n_log), (m_readKeys, 1, n_keys), (m_dke, 1, n_dke), (m_launch, 1, n_launch)])
+dx.addclass(TG, GA, [], [(f_st, 2), (f_km, 2), (f_ku, 2), (f_kl, 2), (f_ks, 2), (f_mn, 2), (f_ms, 2)], [(t_init, 0x10001, ct_init)],
+            [(t_oc, 0x4, ct_oc), (t_onPause, 0x4, ct_pause), (t_map, 1, ct_map), (t_dke, 1, ct_dke), (t_dgm, 1, ct_dgm), (t_dir, 1, ct_dir)])
 open(sys.argv[1], 'wb').write(dx.build())
 print('ok')
