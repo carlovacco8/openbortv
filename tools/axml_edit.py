@@ -1,5 +1,6 @@
 import struct,sys
 src,dst=sys.argv[1],sys.argv[2]
+VERSION_NAME=sys.argv[3]; VERSION_CODE=int(sys.argv[4]); TARGET_SDK=int(sys.argv[5])
 d=open(src,'rb').read()
 u16=lambda o:struct.unpack_from('<H',d,o)[0]; u32=lambda o:struct.unpack_from('<I',d,o)[0]
 NONE=0xffffffff
@@ -50,6 +51,7 @@ def insert_string(s,at):
                 if a[5]==3:a[6]=shift(a[6],at)
 def sidx(s):return strings.index(s)
 strings[strings.index('org.openbor.engine.LauncherActivity')]='org.openbor.engine.FolderLauncher'
+strings[strings.index('1.0.0')]=VERSION_NAME
 # 1) add 'banner' attr name in resource-mapped region
 BANNER=0x0101031f
 at=len(resmap);insert_string('banner',at);resmap.append(BANNER)
@@ -78,6 +80,21 @@ for j,nd in enumerate(nodes):
             out.append([0x102,prev[1],NONE,NONE,CAT,[[ANS,NAME,LB,8,0,3,LB]],0,0,0])
             out.append([0x103,prev[1],NONE,NONE,CAT]);done=True
 assert done;nodes=out
+# version / targetSdk / READ_EXTERNAL_STORAGE
+strings.append('android.permission.READ_EXTERNAL_STORAGE');RP=len(strings)-1
+UP=sidx('uses-permission')
+out=[];added=False
+for nd in nodes:
+    if nd[0]==0x102:
+        for a in nd[5]:
+            an=strings[a[1]]
+            if strings[nd[4]]=='manifest' and an=='versionCode': a[6]=VERSION_CODE
+            if strings[nd[4]]=='uses-sdk' and an=='targetSdkVersion': a[6]=TARGET_SDK
+    out.append(nd)
+    if not added and nd[0]==0x103 and strings[nd[4]]=='uses-permission':
+        out.append([0x102,nd[1],NONE,NONE,UP,[[ANS,NAME,RP,8,0,3,RP]],0,0,0])
+        out.append([0x103,nd[1],NONE,NONE,UP]);added=True
+nodes=out
 # serialize
 def strpool():
     offs=[];data=b''

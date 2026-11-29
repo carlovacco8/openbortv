@@ -5,9 +5,9 @@ OpenBOR (Android v4.0, build 7533) modificato per **NVIDIA Shield / Android TV**
 ## Modifiche rispetto all'APK originale
 
 - **Home Android TV**: l'app compare nella home della Shield, con un banner suo.
-- **Scelta della cartella dei pak**: all'avvio c'è una finestra con tre pulsanti:
+- **Ricerca automatica dei pak**: a ogni avvio l'app cerca i `.pak` nella memoria interna e nelle chiavette USB e copia nel gioco quelli nuovi. Cartelle controllate: la radice, `OpenBOR`, `OpenBOR/Paks`, `Download`, `Download/OpenBOR` e `Paks`. Al primo avvio va concesso il permesso di accesso alla memoria. Pulsanti:
   - **Gioca**: avvia OpenBOR. Con più pak installati si sceglie quale usare dal menu di OpenBOR.
-  - **Scegli cartella**: apre il selettore di cartelle di Android e copia nel gioco tutti i `.pak` della cartella scelta, saltando quelli già presenti.
+  - **Cerca di nuovo**: ripete la ricerca dei pak.
   - **Esci**: chiude l'app.
 - **Niente tasti touch a schermo**: il motore non disegna più i tasti virtuali.
 - **Firma APK v2**: si installa su Android 11 e versioni successive.

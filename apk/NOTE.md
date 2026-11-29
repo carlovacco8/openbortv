@@ -1,5 +1,6 @@
-Prima versione per NVIDIA Shield / Android TV, basata su OpenBOR Android v4.0 build 7533.
+Niente più selettore di cartelle: il selettore di Android sulla Shield non permetteva di scegliere la cartella.
 
-- L'app compare nella home della TV, con un banner suo.
-- Scelta della cartella dei pak all'avvio (Gioca / Scegli cartella / Esci).
-- Niente tasti touch a schermo: si usa solo il joypad.
+- A ogni avvio l'app cerca da sola i `.pak` e copia nel gioco quelli nuovi.
+- Cartelle controllate, sia nella memoria interna sia sulle chiavette USB: la radice, `OpenBOR`, `OpenBOR/Paks`, `Download`, `Download/OpenBOR` e `Paks`.
+- Al primo avvio Android chiede il permesso di accesso alla memoria: va concesso.
+- Pulsanti: Gioca, Cerca di nuovo, Esci.

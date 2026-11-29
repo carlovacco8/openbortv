@@ -4,17 +4,19 @@ from dexgen import *
 
 C = 'Lorg/openbor/engine/FolderLauncher;'
 ACT = 'Landroid/app/Activity;'
-STR = 'Ljava/lang/String;'; FILE = 'Ljava/io/File;'; URI = 'Landroid/net/Uri;'
+STR = 'Ljava/lang/String;'; FILE = 'Ljava/io/File;'
 INTENT = 'Landroid/content/Intent;'; CTX = 'Landroid/content/Context;'
 SB = 'Ljava/lang/StringBuilder;'; CS = 'Ljava/lang/CharSequence;'
 BLD = 'Landroid/app/AlertDialog$Builder;'; OCL = 'Landroid/content/DialogInterface$OnClickListener;'
 DI = 'Landroid/content/DialogInterface;'; TOAST = 'Landroid/widget/Toast;'
-CR = 'Landroid/content/ContentResolver;'; CUR = 'Landroid/database/Cursor;'
-DC = 'Landroid/provider/DocumentsContract;'; RUN = 'Ljava/lang/Runnable;'
-IS = 'Ljava/io/InputStream;'; OS = 'Ljava/io/OutputStream;'; FOS = 'Ljava/io/FileOutputStream;'
+RUN = 'Ljava/lang/Runnable;'
+IS = 'Ljava/io/InputStream;'; OS = 'Ljava/io/OutputStream;'
+FIS = 'Ljava/io/FileInputStream;'; FOS = 'Ljava/io/FileOutputStream;'
+PERM = 'android.permission.READ_EXTERNAL_STORAGE'
 M = Method; F = Field
 
-f_mode = F(C, 'mode', 'I'); f_tree = F(C, 'tree', URI); f_result = F(C, 'result', STR)
+f_mode = F(C, 'mode', 'I'); f_result = F(C, 'result', STR); f_cur = F(C, 'cur', FILE)
+sdkInt = F('Landroid/os/Build$VERSION;', 'SDK_INT', 'I')
 
 m_init = M(C, '<init>', 'V', [])
 m_actinit = M(ACT, '<init>', 'V', [])
@@ -23,16 +25,22 @@ m_superOnCreate = M(ACT, 'onCreate', 'V', ['Landroid/os/Bundle;'])
 m_paksDir = M(C, 'paksDir', FILE, [])
 m_showMenu = M(C, 'showMenu', 'V', [])
 m_onClick = M(C, 'onClick', 'V', [DI, 'I'])
-m_openTree = M(C, 'openTree', 'V', [])
-m_onAR = M(C, 'onActivityResult', 'V', ['I', 'I', INTENT])
-m_superAR = M(ACT, 'onActivityResult', 'V', ['I', 'I', INTENT])
+m_startScan = M(C, 'startScan', 'V', [])
+m_onPerm = M(C, 'onRequestPermissionsResult', 'V', ['I', '[' + STR, '[I'])
 m_run = M(C, 'run', 'V', [])
+m_scanRoot = M(C, 'scanRoot', 'I', [FILE, FILE])
+m_scanDir = M(C, 'scanDir', 'I', [FILE, FILE])
+m_copy = M(C, 'copyFile', 'V', [FILE, FILE])
 
 getExt = M(C, 'getExternalFilesDir', FILE, [STR])
 fileInit = M(FILE, '<init>', 'V', [FILE, STR])
+fileInitS = M(FILE, '<init>', 'V', [STR])
 mkdirs = M(FILE, 'mkdirs', 'Z', [])
 flist = M(FILE, 'list', '[' + STR, [])
+flistFiles = M(FILE, 'listFiles', '[' + FILE, [])
 fexists = M(FILE, 'exists', 'Z', [])
+fisFile = M(FILE, 'isFile', 'Z', [])
+fname = M(FILE, 'getName', STR, [])
 fdelete = M(FILE, 'delete', 'Z', [])
 sbInit = M(SB, '<init>', 'V', [])
 sbApp = M(SB, 'append', SB, [STR])
@@ -47,26 +55,18 @@ bNeu = M(BLD, 'setNeutralButton', BLD, [CS, OCL])
 bCanc = M(BLD, 'setCancelable', BLD, ['Z'])
 bShow = M(BLD, 'show', 'Landroid/app/AlertDialog;', [])
 intInitCls = M(INTENT, '<init>', 'V', [CTX, 'Ljava/lang/Class;'])
-intInitStr = M(INTENT, '<init>', 'V', [STR])
-intGetData = M(INTENT, 'getData', URI, [])
 startAct = M(C, 'startActivity', 'V', [INTENT])
-startActRes = M(C, 'startActivityForResult', 'V', [INTENT, 'I'])
 finish = M(C, 'finish', 'V', [])
 toastMake = M(TOAST, 'makeText', TOAST, [CTX, CS, 'I'])
 toastShow = M(TOAST, 'show', 'V', [])
 threadInit = M('Ljava/lang/Thread;', '<init>', 'V', [RUN])
 threadStart = M('Ljava/lang/Thread;', 'start', 'V', [])
-getCR = M(C, 'getContentResolver', CR, [])
-treeId = M(DC, 'getTreeDocumentId', STR, [URI])
-childUri = M(DC, 'buildChildDocumentsUriUsingTree', URI, [URI, STR])
-docUri = M(DC, 'buildDocumentUriUsingTree', URI, [URI, STR])
-query = M(CR, 'query', CUR, [URI, '[' + STR, STR, '[' + STR, STR])
-openIn = M(CR, 'openInputStream', IS, [URI])
-curNext = M(CUR, 'moveToNext', 'Z', [])
-curGet = M(CUR, 'getString', STR, ['I'])
-curClose = M(CUR, 'close', 'V', [])
+checkPerm = M(C, 'checkSelfPermission', 'I', [STR])
+reqPerm = M(C, 'requestPermissions', 'V', ['[' + STR, 'I'])
+extStorage = M('Landroid/os/Environment;', 'getExternalStorageDirectory', FILE, [])
 lower = M(STR, 'toLowerCase', STR, [])
 endsWith = M(STR, 'endsWith', 'Z', [STR])
+fisInit = M(FIS, '<init>', 'V', [FILE])
 fosInit = M(FOS, '<init>', 'V', [FILE])
 isRead = M(IS, 'read', 'I', ['[B'])
 isClose = M(IS, 'close', 'V', [])
@@ -80,16 +80,21 @@ def toast(c, ctx, msgreg, tmp):
     c.invoke('static', [ctx, msgreg, tmp], toastMake); c.move_result_object(msgreg)
     c.invoke('virtual', [msgreg], toastShow)
 
+def add_int(c, a, b, cc): c.raw([0x90 | a << 8, b | cc << 8])
+def ret(c, a): c.op11x(0x0f, a)
+def aget(c, a, arr, idx): c.raw([0x44 | a << 8, arr | idx << 8])
+def sget(c, a, f): c.raw([0x60 | a << 8, 0], ref=('f', f))
+
 # <init>
 c_init = Code(1, 1); c_init.invoke('direct', [0], m_actinit); c_init.return_void()
 
-# onCreate(Bundle)  regs: p0=v0 p1=v1
+# onCreate
 c_oc = Code(2, 2)
 c_oc.invoke('super', [0, 1], m_superOnCreate)
-c_oc.invoke('virtual', [0], m_showMenu)
+c_oc.invoke('virtual', [0], m_startScan)
 c_oc.return_void()
 
-# paksDir  v0..v2, p0=v3
+# paksDir
 c = Code(4, 1); P = 3
 c.const4(0, 0); c.invoke('virtual', [P, 0], getExt); c.move_result_object(0)
 c.new_instance(1, FILE); c.const_string(2, 'Paks'); c.invoke('direct', [1, 0, 2], fileInit)
@@ -102,120 +107,99 @@ c = Code(8, 1); P = 7
 c.invoke('virtual', [P], m_paksDir); c.move_result_object(0)
 c.invoke('virtual', [0], flist); c.move_result_object(1)
 c.new_instance(2, SB); c.invoke('direct', [2], sbInit)
-c.const_string(3, 'Pak nella cartella del gioco:\n'); c.invoke('virtual', [2, 3], sbApp)
+c.const_string(3, 'Pak nel gioco:\n'); c.invoke('virtual', [2, 3], sbApp)
 c.if_z('eqz', 1, 'nolist')
 c.array_length(4, 1); c.const4(5, 0)
 c.L('loop'); c.if_2('ge', 5, 4, 'nolist')
-c.aget_object(3, 1, 5); c.invoke('virtual', [2, 3], sbApp)
+c.aget_object(3, 1, 5); c.const_string(6, '- '); c.invoke('virtual', [2, 6], sbApp)
+c.invoke('virtual', [2, 3], sbApp)
 c.const_string(3, '\n'); c.invoke('virtual', [2, 3], sbApp)
 c.add_lit8(5, 5, 1); c.goto('loop')
 c.L('nolist')
-c.const_string(3, '\nGIOCA: avvia OpenBOR (con piu pak scegli dal menu del gioco).\nSCEGLI CARTELLA: copia qui tutti i .pak di una cartella.')
+c.iget_object(3, P, f_result)
+c.if_z('eqz', 3, 'nores')
+c.const_string(6, '\n'); c.invoke('virtual', [2, 6], sbApp)
+c.invoke('virtual', [2, 3], sbApp)
+c.const_string(3, '\n'); c.invoke('virtual', [2, 3], sbApp)
+c.L('nores')
+c.const_string(3, '\nMetti i .pak in una cartella OpenBOR (memoria interna o chiavetta USB) oppure in Download: vengono copiati da soli a ogni avvio.')
 c.invoke('virtual', [2, 3], sbApp)
 c.new_instance(6, BLD); c.invoke('direct', [6, P], bInit)
 c.const_string(3, 'OpenBOR'); c.invoke('virtual', [6, 3], bTitle)
 c.invoke('virtual', [2], sbStr); c.move_result_object(3); c.invoke('virtual', [6, 3], bMsg)
 c.const_string(3, 'Gioca'); c.invoke('virtual', [6, 3, P], bPos)
-c.const_string(3, 'Scegli cartella'); c.invoke('virtual', [6, 3, P], bNeg)
+c.const_string(3, 'Cerca di nuovo'); c.invoke('virtual', [6, 3, P], bNeg)
 c.const_string(3, 'Esci'); c.invoke('virtual', [6, 3, P], bNeu)
 c.const4(3, 0); c.invoke('virtual', [6, 3], bCanc)
 c.invoke('virtual', [6], bShow)
 c.return_void()
 c_menu = c
 
-# onClick(DialogInterface, int)  v0,v1, p0=v2 p1=v3 p2=v4
+# onClick
 c = Code(5, 3); P = 2
 c.const4(0, -1); c.if_2('ne', 4, 0, 'notplay')
 c.new_instance(0, INTENT); c.const_class(1, 'Lorg/openbor/engine/GameActivity;')
 c.invoke('direct', [0, P, 1], intInitCls)
 c.invoke('virtual', [P, 0], startAct); c.invoke('virtual', [P], finish); c.return_void()
 c.L('notplay'); c.const4(0, -2); c.if_2('ne', 4, 0, 'exit')
-c.invoke('virtual', [P], m_openTree); c.return_void()
+c.invoke('virtual', [P], m_startScan); c.return_void()
 c.L('exit'); c.invoke('virtual', [P], finish); c.return_void()
 c_click = c
 
-# openTree  v0,v1,v2 p0=v3
+# startScan  v0..v2, p0=v3
 c = Code(4, 1); P = 3
-c.L('ts')
-c.new_instance(0, INTENT); c.const_string(1, 'android.intent.action.OPEN_DOCUMENT_TREE')
-c.invoke('direct', [0, 1], intInitStr)
-c.const16(1, 42); c.invoke('virtual', [P, 0, 1], startActRes)
-c.L('te'); c.return_void()
-c.L('h')
-c.const_string(0, 'Selettore cartelle non disponibile su questo dispositivo')
-toast(c, P, 0, 1)
-c.invoke('virtual', [P], m_showMenu); c.return_void()
-c.try_catch_all('ts', 'te', 'h')
-c_tree = c
-
-# onActivityResult(I,I,Intent)  v0,v1 p0=v2 p1=v3 p2=v4 p3=v5
-c = Code(6, 4); P = 2
-c.invoke('super', [P, 3, 4, 5], m_superAR)
-c.const4(0, -1); c.if_2('ne', 4, 0, 'cancel')
-c.if_z('eqz', 5, 'cancel')
-c.invoke('virtual', [5], intGetData); c.move_result_object(0)
-c.if_z('eqz', 0, 'cancel')
-c.iput_object(0, P, f_tree)
-c.const4(0, 1); c.iput(0, P, f_mode)
-c.const_string(0, 'Copia dei pak in corso, attendi...'); toast(c, P, 0, 1)
+sget(c, 0, sdkInt); c.const16(1, 23); c.if_2('lt', 0, 1, 'go')
+c.const_string(0, PERM); c.invoke('virtual', [P, 0], checkPerm); c.move_result(1)
+c.if_z('eqz', 1, 'go')
+c.const4(1, 1); c.new_array(2, 1, '[' + STR)
+c.const4(1, 0); c.aput_object(0, 2, 1)
+c.const16(1, 7); c.invoke('virtual', [P, 2, 1], reqPerm)
+c.return_void()
+c.L('go')
+c.const4(0, 0); c.iput(0, P, f_mode)
+c.const_string(0, 'Ricerca dei pak...'); toast(c, P, 0, 1)
 c.new_instance(0, 'Ljava/lang/Thread;'); c.invoke('direct', [0, P], threadInit)
-c.invoke('virtual', [0], threadStart); c.return_void()
-c.L('cancel'); c.invoke('virtual', [P], m_showMenu); c.return_void()
-c_ar = c
+c.invoke('virtual', [0], threadStart)
+c.return_void()
+c_scan = c
 
-# run  v0..v12, p0=v13
-c = Code(14, 1); P = 13
-c.iget(0, P, f_mode); c.const4(1, 1); c.if_2('eq', 0, 1, 'copy')
-c.iget_object(0, P, f_result); toast(c, P, 0, 1)
+# onRequestPermissionsResult(I,[String,[I)  v0,v1, p0=v2 p1=v3 p2=v4 p3=v5
+c = Code(6, 4); P = 2
+c.if_z('eqz', 5, 'denied')
+c.array_length(0, 5); c.if_z('eqz', 0, 'denied')
+c.const4(0, 0); aget(c, 1, 5, 0)
+c.if_z('nez', 1, 'denied')
+c.invoke('virtual', [P], m_startScan); c.return_void()
+c.L('denied')
+c.const_string(0, 'Permesso negato: senza accesso alla memoria non posso cercare i pak. Puoi attivarlo in Impostazioni > App > OpenBOR > Autorizzazioni.')
+c.iput_object(0, P, f_result)
 c.invoke('virtual', [P], m_showMenu); c.return_void()
-c.L('copy')
-c.const4(0, 2); c.iput(0, P, f_mode)
-c.const4(8, 0); c.const4(12, 0)
+c_perm = c
+
+# run  v0..v8, p0=v9
+c = Code(10, 1); P = 9
+c.iget(0, P, f_mode); c.if_z('eqz', 0, 'scan')
+c.invoke('virtual', [P], m_showMenu); c.return_void()
+c.L('scan')
+c.const4(0, 1); c.iput(0, P, f_mode)
+c.const4(8, 0)
 c.L('ts')
 c.invoke('virtual', [P], m_paksDir); c.move_result_object(7)
-c.iget_object(11, P, f_tree)
-c.invoke('static', [11], treeId); c.move_result_object(0)
-c.invoke('static', [11, 0], childUri); c.move_result_object(2)
-c.invoke('virtual', [P], getCR); c.move_result_object(10)
-c.move_object(1, 10)
-c.const4(0, 2); c.new_array(3, 0, '[' + STR)
-c.const4(0, 0); c.const_string(4, 'document_id'); c.aput_object(4, 3, 0)
-c.const4(0, 1); c.const_string(4, '_display_name'); c.aput_object(4, 3, 0)
-c.const4(4, 0); c.const4(5, 0); c.const4(6, 0)
-c.invoke_range('virtual', 1, 6, query); c.move_result_object(9)
-c.if_z('eqz', 9, 'done')
-c.L('loop')
-c.invoke('interface', [9], curNext); c.move_result(0)
-c.if_z('eqz', 0, 'closecur')
-c.const4(0, 1); c.invoke('interface', [9, 0], curGet); c.move_result_object(1)
-c.if_z('eqz', 1, 'loop')
-c.invoke('virtual', [1], lower); c.move_result_object(0)
-c.const_string(2, '.pak'); c.invoke('virtual', [0, 2], endsWith); c.move_result(0)
-c.if_z('eqz', 0, 'loop')
-c.new_instance(2, FILE); c.invoke('direct', [2, 7, 1], fileInit)
-c.invoke('virtual', [2], fexists); c.move_result(0)
-c.if_z('nez', 0, 'loop')
-c.move_object(12, 2)
-c.const4(0, 0); c.invoke('interface', [9, 0], curGet); c.move_result_object(0)
-c.invoke('static', [11, 0], docUri); c.move_result_object(3)
-c.invoke('virtual', [10, 3], openIn); c.move_result_object(3)
-c.new_instance(4, FOS); c.invoke('direct', [4, 2], fosInit)
-c.const32(0, 0x10000); c.new_array(5, 0, '[B')
-c.L('cp')
-c.invoke('virtual', [3, 5], isRead); c.move_result(6)
-c.if_z('lez', 6, 'cpdone')
-c.const4(0, 0); c.invoke('virtual', [4, 5, 0, 6], osWrite)
-c.goto('cp')
-c.L('cpdone')
-c.invoke('virtual', [3], isClose); c.invoke('virtual', [4], osClose)
-c.const4(12, 0)
-c.add_lit8(8, 8, 1)
-c.goto('loop')
-c.L('closecur')
-c.invoke('interface', [9], curClose)
+c.invoke('static', [], extStorage); c.move_result_object(0)
+c.invoke('virtual', [P, 0, 7], m_scanRoot); c.move_result(0)
+add_int(c, 8, 8, 0)
+c.new_instance(1, FILE); c.const_string(0, '/storage'); c.invoke('direct', [1, 0], fileInitS)
+c.invoke('virtual', [1], flistFiles); c.move_result_object(2)
+c.if_z('eqz', 2, 'done')
+c.array_length(3, 2); c.const4(4, 0)
+c.L('l'); c.if_2('ge', 4, 3, 'done')
+c.aget_object(0, 2, 4)
+c.invoke('virtual', [P, 0, 7], m_scanRoot); c.move_result(0)
+add_int(c, 8, 8, 0)
+c.add_lit8(4, 4, 1); c.goto('l')
 c.L('done')
 c.new_instance(0, SB); c.invoke('direct', [0], sbInit)
-c.const_string(1, 'Pak copiati: '); c.invoke('virtual', [0, 1], sbApp)
+c.const_string(1, 'Ultima ricerca: pak nuovi copiati: '); c.invoke('virtual', [0, 1], sbApp)
 c.invoke('virtual', [0, 8], sbAppI)
 c.invoke('virtual', [0], sbStr); c.move_result_object(0)
 c.iput_object(0, P, f_result)
@@ -224,7 +208,8 @@ c.L('post')
 c.invoke('virtual', [P, P], runUi); c.return_void()
 c.L('h')
 c.move_exception(0)
-c.if_z('eqz', 12, 'nodel'); c.invoke('virtual', [12], fdelete)
+c.iget_object(1, P, f_cur)
+c.if_z('eqz', 1, 'nodel'); c.invoke('virtual', [1], fdelete)
 c.L('nodel')
 c.new_instance(1, SB); c.invoke('direct', [1], sbInit)
 c.const_string(2, 'Errore durante la copia: '); c.invoke('virtual', [1, 2], sbApp)
@@ -236,11 +221,62 @@ c.goto('post')
 c.try_catch_all('ts', 'te', 'h')
 c_run = c
 
+# scanRoot(File r, File dest)I  v0..v3, p0=v4 p1=v5 p2=v6
+c = Code(7, 3); P = 4
+c.invoke('virtual', [P, 5, 6], m_scanDir); c.move_result(0)
+for sub in ['OpenBOR', 'OpenBOR/Paks', 'Download', 'Download/OpenBOR', 'Paks']:
+    c.new_instance(1, FILE); c.const_string(2, sub); c.invoke('direct', [1, 5, 2], fileInit)
+    c.invoke('virtual', [P, 1, 6], m_scanDir); c.move_result(3)
+    add_int(c, 0, 0, 3)
+ret(c, 0)
+c_root = c
+
+# scanDir(File dir, File dest)I  v0..v7, p0=v8 p1=v9 p2=v10
+c = Code(11, 3); P = 8
+c.const4(0, 0)
+c.invoke('virtual', [9], flistFiles); c.move_result_object(1)
+c.if_z('eqz', 1, 'ret')
+c.array_length(2, 1); c.const4(3, 0)
+c.L('l'); c.if_2('ge', 3, 2, 'ret')
+c.aget_object(4, 1, 3)
+c.invoke('virtual', [4], fisFile); c.move_result(5)
+c.if_z('eqz', 5, 'next')
+c.invoke('virtual', [4], fname); c.move_result_object(5)
+c.invoke('virtual', [5], lower); c.move_result_object(6)
+c.const_string(7, '.pak'); c.invoke('virtual', [6, 7], endsWith); c.move_result(6)
+c.if_z('eqz', 6, 'next')
+c.new_instance(6, FILE); c.invoke('direct', [6, 10, 5], fileInit)
+c.invoke('virtual', [6], fexists); c.move_result(7)
+c.if_z('nez', 7, 'next')
+c.iput_object(6, P, f_cur)
+c.invoke('virtual', [P, 4, 6], m_copy)
+c.const4(7, 0); c.iput_object(7, P, f_cur)
+c.add_lit8(0, 0, 1)
+c.L('next'); c.add_lit8(3, 3, 1); c.goto('l')
+c.L('ret'); ret(c, 0)
+c_dir = c
+
+# copyFile(File src, File dst)  v0..v4, p0=v5 p1=v6 p2=v7
+c = Code(8, 3)
+c.new_instance(0, FIS); c.invoke('direct', [0, 6], fisInit)
+c.new_instance(1, FOS); c.invoke('direct', [1, 7], fosInit)
+c.const32(2, 0x10000); c.new_array(2, 2, '[B')
+c.L('l')
+c.invoke('virtual', [0, 2], isRead); c.move_result(3)
+c.if_z('lez', 3, 'd')
+c.const4(4, 0); c.invoke('virtual', [1, 2, 4, 3], osWrite)
+c.goto('l')
+c.L('d')
+c.invoke('virtual', [0], isClose); c.invoke('virtual', [1], osClose)
+c.return_void()
+c_copy = c
+
 dx = Dex()
 dx.addclass(C, ACT, [OCL, RUN],
-            [(f_mode, 2), (f_tree, 2), (f_result, 2)],
+            [(f_mode, 2), (f_result, 2), (f_cur, 2)],
             [(m_init, 0x10001, c_init)],
             [(m_onCreate, 0x4, c_oc), (m_paksDir, 1, c_paks), (m_showMenu, 1, c_menu), (m_onClick, 1, c_click),
-             (m_openTree, 1, c_tree), (m_onAR, 0x4, c_ar), (m_run, 1, c_run)])
+             (m_startScan, 1, c_scan), (m_onPerm, 1, c_perm), (m_run, 1, c_run),
+             (m_scanRoot, 1, c_root), (m_scanDir, 1, c_dir), (m_copy, 1, c_copy)])
 open(sys.argv[1], 'wb').write(dx.build())
 print('ok')
