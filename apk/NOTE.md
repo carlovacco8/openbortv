@@ -1,6 +1,2 @@
-Niente più selettore di cartelle: il selettore di Android sulla Shield non permetteva di scegliere la cartella.
-
-- A ogni avvio l'app cerca da sola i `.pak` e copia nel gioco quelli nuovi.
-- Cartelle controllate, sia nella memoria interna sia sulle chiavette USB: la radice, `OpenBOR`, `OpenBOR/Paks`, `Download`, `Download/OpenBOR` e `Paks`.
-- Al primo avvio Android chiede il permesso di accesso alla memoria: va concesso.
-- Pulsanti: Gioca, Cerca di nuovo, Esci.
+- Durante la ricerca e la copia dei pak compare una finestra "copia in corso". Prima lo schermo restava vuoto e sembrava che l'app si fosse chiusa.
+- Con pak grandi o numerosi la prima copia può richiedere qualche minuto. Agli avvii successivi vengono copiati solo i pak nuovi.

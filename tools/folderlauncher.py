@@ -15,6 +15,8 @@ FIS = 'Ljava/io/FileInputStream;'; FOS = 'Ljava/io/FileOutputStream;'
 PERM = 'android.permission.READ_EXTERNAL_STORAGE'
 M = Method; F = Field
 
+PD = 'Landroid/app/ProgressDialog;'
+f_prog = F(C, 'prog', PD)
 f_mode = F(C, 'mode', 'I'); f_result = F(C, 'result', STR); f_cur = F(C, 'cur', FILE)
 sdkInt = F('Landroid/os/Build$VERSION;', 'SDK_INT', 'I')
 
@@ -74,6 +76,12 @@ osWrite = M(OS, 'write', 'V', ['[B', 'I', 'I'])
 osClose = M(OS, 'close', 'V', [])
 thrStr = M('Ljava/lang/Throwable;', 'toString', STR, [])
 runUi = M(C, 'runOnUiThread', 'V', [RUN])
+pdInit = M(PD, '<init>', 'V', [CTX])
+pdTitle = M(PD, 'setTitle', 'V', [CS])
+pdMsg = M(PD, 'setMessage', 'V', [CS])
+pdCanc = M(PD, 'setCancelable', 'V', ['Z'])
+pdShow = M(PD, 'show', 'V', [])
+pdDismiss = M(PD, 'dismiss', 'V', [])
 
 def toast(c, ctx, msgreg, tmp):
     c.const4(tmp, 1)
@@ -157,7 +165,13 @@ c.const16(1, 7); c.invoke('virtual', [P, 2, 1], reqPerm)
 c.return_void()
 c.L('go')
 c.const4(0, 0); c.iput(0, P, f_mode)
-c.const_string(0, 'Ricerca dei pak...'); toast(c, P, 0, 1)
+c.new_instance(0, PD); c.invoke('direct', [0, P], pdInit)
+c.const_string(1, 'OpenBOR'); c.invoke('virtual', [0, 1], pdTitle)
+c.const_string(1, 'Ricerca e copia dei pak in corso...\nCon pak grandi o tanti pak puo richiedere qualche minuto: non chiudere.')
+c.invoke('virtual', [0, 1], pdMsg)
+c.const4(1, 0); c.invoke('virtual', [0, 1], pdCanc)
+c.invoke('virtual', [0], pdShow)
+c.iput_object(0, P, f_prog)
 c.new_instance(0, 'Ljava/lang/Thread;'); c.invoke('direct', [0, P], threadInit)
 c.invoke('virtual', [0], threadStart)
 c.return_void()
@@ -179,7 +193,11 @@ c_perm = c
 # run  v0..v8, p0=v9
 c = Code(10, 1); P = 9
 c.iget(0, P, f_mode); c.if_z('eqz', 0, 'scan')
+c.iget_object(0, P, f_prog); c.if_z('eqz', 0, 'nopd')
+c.L('pts'); c.invoke('virtual', [0], pdDismiss); c.L('pte')
+c.L('nopd'); c.const4(0, 0); c.iput_object(0, P, f_prog)
 c.invoke('virtual', [P], m_showMenu); c.return_void()
+c.L('ph'); c.goto('nopd')
 c.L('scan')
 c.const4(0, 1); c.iput(0, P, f_mode)
 c.const4(8, 0)
@@ -218,6 +236,7 @@ c.invoke('virtual', [1, 0], sbApp)
 c.invoke('virtual', [1], sbStr); c.move_result_object(1)
 c.iput_object(1, P, f_result)
 c.goto('post')
+c.try_catch_all('pts', 'pte', 'ph')
 c.try_catch_all('ts', 'te', 'h')
 c_run = c
 
@@ -273,7 +292,7 @@ c_copy = c
 
 dx = Dex()
 dx.addclass(C, ACT, [OCL, RUN],
-            [(f_mode, 2), (f_result, 2), (f_cur, 2)],
+            [(f_mode, 2), (f_result, 2), (f_cur, 2), (f_prog, 2)],
             [(m_init, 0x10001, c_init)],
             [(m_onCreate, 0x4, c_oc), (m_paksDir, 1, c_paks), (m_showMenu, 1, c_menu), (m_onClick, 1, c_click),
              (m_startScan, 1, c_scan), (m_onPerm, 1, c_perm), (m_run, 1, c_run),
