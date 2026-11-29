@@ -513,7 +513,8 @@ tvBg = M(TV, 'setBackgroundColor', 'V', ['I']); tvSize = M(TV, 'setTextSize', 'V
 tvPad = M(TV, 'setPadding', 'V', ['I', 'I', 'I', 'I']); tvText = M(TV, 'setText', 'V', [CS])
 setCV = M(C, 'setContentView', 'V', [VIEW])
 m_setStatus = M(C, 'setStatus', 'V', [STR]); m_showReady = M(C, 'showReady', 'V', [])
-m_readLog = M(C, 'readLog', STR, []); m_launch = M(C, 'launch', 'V', [])
+m_readLog = M(C, 'readLog', STR, []); m_launch = M(C, 'launch', 'V', [STR])
+putExtra = M(INTENT, 'putExtra', INTENT, [STR, STR])
 m_dke = M(C, 'dispatchKeyEvent', 'Z', [KE]); act_dke = M(ACT, 'dispatchKeyEvent', 'Z', [KE])
 isAvail = M(IS, 'available', 'I', []); isSkip = M(IS, 'skip', 'J', ['J'])
 
@@ -630,7 +631,7 @@ app('\n')
 c.iget_object(2, P, f_result); c.if_z('eqz', 2, 'nr')
 c.invoke('virtual', [1, 2], sbApp); app('\n')
 c.L('nr')
-app('\nPREMI UN TASTO QUALSIASI DEL JOYPAD PER AVVIARE OPENBOR (Indietro per uscire).\nNel menu di OpenBOR scegli il gioco con la croce e conferma con A o Start.\n')
+app('\nPER AVVIARE OPENBOR:\n  A o START = grafica normale (OpenGL ES 2)\n  X = grafica alternativa 1 (OpenGL ES 1)\n  Y = grafica alternativa 2 (software)\n  Indietro = esci\nSe il gioco ha lo schermo nero, prova X o Y. Nel menu di OpenBOR scegli il gioco con la croce e A o Start.\n')
 c.invoke('virtual', [P], m_readCrash); c.move_result_object(2)
 c.if_z('eqz', 2, 'nc')
 app("\nERRORE DELL'APP (fai una foto e mandala):\n"); c.invoke('virtual', [1, 2], sbApp)
@@ -700,20 +701,45 @@ c.iget(0, P, f_mode); c.const4(1, 2); c.if_2('ne', 0, 1, 'sup')
 c.invoke('virtual', [4], kAct); c.move_result(0)
 c.const4(1, 1); c.if_2('ne', 0, 1, 'eat')
 c.invoke('virtual', [4], kCode); c.move_result(0)
-c.const4(1, 4); c.if_2('ne', 0, 1, 'go')
-c.invoke('virtual', [P], finish)
+c.const4(1, 4); c.if_2('ne', 0, 1, 'nb')
+c.invoke('virtual', [P], finish); c.goto('eat')
+c.L('nb'); c.const16(1, 99); c.if_2('ne', 0, 1, 'ny')
+c.const_string(2, 'opengles'); c.invoke('virtual', [P, 2], m_launch); c.goto('eat')
+c.L('ny'); c.const16(1, 100); c.if_2('ne', 0, 1, 'nd')
+c.const_string(2, 'software'); c.invoke('virtual', [P, 2], m_launch); c.goto('eat')
+c.L('nd'); c.const4(2, 0); c.invoke('virtual', [P, 2], m_launch)
 c.L('eat'); c.const4(0, 1); ret(c, 0)
-c.L('go'); c.invoke('virtual', [P], m_launch); c.const4(0, 1); ret(c, 0)
 c.L('sup'); c.invoke('super', [P, 4], act_dke); c.move_result(0); ret(c, 0)
 n_dke = c
 
-# launch  v0,v1 p0=v2
-c = Code(3, 1); P = 2
+# launch(String renderer)  v0,v1 p0=v2 p1=v3
+c = Code(4, 2); P = 2
 c.const4(0, 3); c.iput(0, P, f_mode)
 c.new_instance(0, INTENT); c.const_class(1, TG)
 c.invoke('direct', [0, P, 1], intInitCls)
+c.if_z('eqz', 3, 'nor')
+c.const_string(1, 'r'); c.invoke('virtual', [0, 1, 3], putExtra)
+c.L('nor')
 c.invoke('virtual', [P, 0], startAct); c.invoke('virtual', [P], finish); c.return_void()
 n_launch = c
+
+# TvGameActivity.onCreate(Bundle)  v0,v1 p0=v2 p1=v3
+t_oc = M(TG, 'onCreate', 'V', ['Landroid/os/Bundle;']); ga_oc = M(GA, 'onCreate', 'V', ['Landroid/os/Bundle;'])
+getIntent = M(TG, 'getIntent', INTENT, []); getSE = M(INTENT, 'getStringExtra', STR, [STR])
+setenv = M(SDL, 'nativeSetenv', 'V', [STR, STR])
+c = Code(4, 2)
+c.invoke('super', [2, 3], ga_oc)
+c.L('ts')
+c.invoke('virtual', [2], getIntent); c.move_result_object(0)
+c.if_z('eqz', 0, 'r')
+c.const_string(1, 'r'); c.invoke('virtual', [0, 1], getSE); c.move_result_object(0)
+c.if_z('eqz', 0, 'r')
+c.const_string(1, 'SDL_RENDER_DRIVER'); c.invoke('static', [1, 0], setenv)
+c.L('te')
+c.L('r'); c.return_void()
+c.L('h'); c.return_void()
+c.try_catch_all('ts', 'te', 'h')
+ct_oc = c
 
 dx = Dex()
 dx.addclass(C, ACT, [RUN, UEH],
@@ -724,6 +750,6 @@ dx.addclass(C, ACT, [RUN, UEH],
              (m_startScan, 1, n_scan), (m_onPerm, 1, n_perm), (m_run, 1, n_run), (m_scanDir, 1, c_dir), (m_copy, 1, c_copy),
              (m_setStatus, 1, n_set), (m_showReady, 1, n_ready), (m_readLog, 1, n_log), (m_dke, 1, n_dke), (m_launch, 1, n_launch)])
 dx.addclass(TG, GA, [], [(f_st, 2)], [(t_init, 0x10001, ct_init)],
-            [(t_map, 1, ct_map), (t_dke, 1, ct_dke), (t_dgm, 1, ct_dgm), (t_dir, 1, ct_dir)])
+            [(t_oc, 0x4, ct_oc), (t_map, 1, ct_map), (t_dke, 1, ct_dke), (t_dgm, 1, ct_dgm), (t_dir, 1, ct_dir)])
 open(sys.argv[1], 'wb').write(dx.build())
 print('ok')
