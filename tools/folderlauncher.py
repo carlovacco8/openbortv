@@ -92,6 +92,15 @@ osWrite1 = M(OS, 'write', 'V', ['[B'])
 myPid = M('Landroid/os/Process;', 'myPid', 'I', [])
 killProc = M('Landroid/os/Process;', 'killProcess', 'V', ['I'])
 isFinishing = M(C, 'isFinishing', 'Z', [])
+TG = 'Lorg/openbor/engine/TvGameActivity;'; GA = 'Lorg/openbor/engine/GameActivity;'
+SDL = 'Lorg/libsdl/app/SDLActivity;'; KE = 'Landroid/view/KeyEvent;'; ME = 'Landroid/view/MotionEvent;'
+f_names = F(C, 'names', '[' + STR)
+m_libDir = M(C, 'libDir', FILE, [])
+m_moveAll = M(C, 'moveAll', 'V', [FILE, FILE])
+m_play = M(C, 'play', 'V', ['I'])
+renameTo = M(FILE, 'renameTo', 'Z', [FILE])
+arrSort = M('Ljava/util/Arrays;', 'sort', 'V', ['[Ljava/lang/Object;'])
+bItems = M(BLD, 'setItems', BLD, ['[' + CS, OCL])
 pdInit = M(PD, '<init>', 'V', [CTX])
 pdTitle = M(PD, 'setTitle', 'V', [CS])
 pdMsg = M(PD, 'setMessage', 'V', [CS])
@@ -118,12 +127,12 @@ c_oc.invoke('super', [2, 3], m_superOnCreate)
 c_oc.invoke('static', [2], setDefH)
 c_oc.invoke('virtual', [2], m_readCrash); c_oc.move_result_object(0)
 c_oc.if_z('eqz', 0, 'scan')
-c_oc.new_instance(1, SB); c_oc.invoke('direct', [1], sbInit)
-c_oc.const_string(3, "ERRORE DELL'ULTIMA VOLTA (fai una foto e mandala):\n"); c_oc.invoke('virtual', [1, 3], sbApp)
-c_oc.invoke('virtual', [1, 0], sbApp)
-c_oc.invoke('virtual', [1], sbStr); c_oc.move_result_object(0)
-c_oc.iput_object(0, 2, f_result)
-c_oc.invoke('virtual', [2], m_showMenu); c_oc.return_void()
+c_oc.new_instance(1, BLD); c_oc.invoke('direct', [1, 2], bInit)
+c_oc.const_string(3, "Errore dell'ultima volta (fai una foto e mandala)"); c_oc.invoke('virtual', [1, 3], bTitle)
+c_oc.invoke('virtual', [1, 0], bMsg)
+c_oc.const_string(3, 'Continua'); c_oc.invoke('virtual', [1, 3, 2], bPos)
+c_oc.const4(3, 0); c_oc.invoke('virtual', [1, 3], bCanc)
+c_oc.invoke('virtual', [1], bShow); c_oc.return_void()
 c_oc.L('scan')
 c_oc.invoke('virtual', [2], m_startScan)
 c_oc.return_void()
@@ -136,39 +145,72 @@ c.invoke('virtual', [1], mkdirs)
 c.return_object(1)
 c_paks = c
 
-# showMenu  v0..v6, p0=v7
-c = Code(8, 1); P = 7
+# libDir
+c = Code(4, 1); P = 3
+c.const4(0, 0); c.invoke('virtual', [P, 0], getExt); c.move_result_object(0)
+c.new_instance(1, FILE); c.const_string(2, 'Library'); c.invoke('direct', [1, 0, 2], fileInit)
+c.invoke('virtual', [1], mkdirs)
+c.return_object(1)
+c_lib = c
+
+# moveAll(File from, File to)  v0..v5, p0=v6 p1=v7 p2=v8
+c = Code(9, 3)
+c.invoke('virtual', [7], flistFiles); c.move_result_object(0)
+c.if_z('eqz', 0, 'ret')
+c.array_length(1, 0); c.const4(2, 0)
+c.L('l'); c.if_2('ge', 2, 1, 'ret')
+c.aget_object(3, 0, 2)
+c.invoke('virtual', [3], fname); c.move_result_object(4)
+c.new_instance(5, FILE); c.invoke('direct', [5, 8, 4], fileInit)
+c.invoke('virtual', [3, 5], renameTo)
+c.add_lit8(2, 2, 1); c.goto('l')
+c.L('ret'); c.return_void()
+c_move = c
+
+# play(int idx)  v0..v4, p0=v5 p1=v6
+c = Code(7, 2); P = 5
+c.iget_object(0, P, f_names); c.if_z('eqz', 0, 'ret')
+c.aget_object(0, 0, 6)
+c.invoke('virtual', [P], m_libDir); c.move_result_object(1)
+c.invoke('virtual', [P], m_paksDir); c.move_result_object(2)
+c.invoke('virtual', [P, 2, 1], m_moveAll)
+c.new_instance(3, FILE); c.invoke('direct', [3, 1, 0], fileInit)
+c.new_instance(4, FILE); c.invoke('direct', [4, 2, 0], fileInit)
+c.invoke('virtual', [3, 4], renameTo)
+c.new_instance(3, INTENT); c.const_class(4, TG)
+c.invoke('direct', [3, P, 4], intInitCls)
+c.invoke('virtual', [P, 3], startAct); c.invoke('virtual', [P], finish)
+c.L('ret'); c.return_void()
+c_play = c
+
+# showMenu  v0..v8, p0=v9
+c = Code(10, 1); P = 9
 c.invoke('virtual', [P], isFinishing); c.move_result(0)
 c.if_z('eqz', 0, 'alive'); c.return_void(); c.L('alive')
 c.invoke('virtual', [P], m_paksDir); c.move_result_object(0)
-c.invoke('virtual', [0], flist); c.move_result_object(1)
-c.new_instance(2, SB); c.invoke('direct', [2], sbInit)
-c.const_string(3, 'Pak nel gioco:\n'); c.invoke('virtual', [2, 3], sbApp)
-c.if_z('eqz', 1, 'nolist')
-c.array_length(4, 1); c.const4(5, 0)
-c.L('loop'); c.if_2('ge', 5, 4, 'nolist')
-c.aget_object(3, 1, 5); c.const_string(6, '- '); c.invoke('virtual', [2, 6], sbApp)
-c.invoke('virtual', [2, 3], sbApp)
-c.const_string(3, '\n'); c.invoke('virtual', [2, 3], sbApp)
-c.add_lit8(5, 5, 1); c.goto('loop')
-c.L('nolist')
-c.iget_object(3, P, f_result)
-c.if_z('eqz', 3, 'nores')
-c.const_string(6, '\n'); c.invoke('virtual', [2, 6], sbApp)
-c.invoke('virtual', [2, 3], sbApp)
-c.const_string(3, '\n'); c.invoke('virtual', [2, 3], sbApp)
+c.invoke('virtual', [P], m_libDir); c.move_result_object(1)
+c.invoke('virtual', [P, 0, 1], m_moveAll)
+c.invoke('virtual', [1], flist); c.move_result_object(2)
+c.if_z('eqz', 2, 'nosort'); c.invoke('static', [2], arrSort); c.L('nosort')
+c.iput_object(2, P, f_names)
+c.iget_object(3, P, f_result); c.if_z('eqz', 3, 'nores')
+toast(c, P, 3, 4)
+c.const4(3, 0); c.iput_object(3, P, f_result)
 c.L('nores')
-
-c.const_string(3, '\nI .pak vengono cercati da soli a ogni avvio in tutta la memoria interna e nelle chiavette USB (anche nelle sottocartelle).')
-c.invoke('virtual', [2, 3], sbApp)
-c.new_instance(6, BLD); c.invoke('direct', [6, P], bInit)
-c.const_string(3, 'OpenBOR'); c.invoke('virtual', [6, 3], bTitle)
-c.invoke('virtual', [2], sbStr); c.move_result_object(3); c.invoke('virtual', [6, 3], bMsg)
-c.const_string(3, 'Gioca'); c.invoke('virtual', [6, 3, P], bPos)
-c.const_string(3, 'Cerca di nuovo'); c.invoke('virtual', [6, 3, P], bNeg)
-c.const_string(3, 'Esci'); c.invoke('virtual', [6, 3, P], bNeu)
-c.const4(3, 0); c.invoke('virtual', [6, 3], bCanc)
-c.L('sts'); c.invoke('virtual', [6], bShow); c.L('ste')
+c.new_instance(5, BLD); c.invoke('direct', [5, P], bInit)
+c.const_string(3, 'OpenBOR - scegli il gioco'); c.invoke('virtual', [5, 3], bTitle)
+c.if_z('eqz', 2, 'empty')
+c.array_length(3, 2); c.if_z('eqz', 3, 'empty')
+c.invoke('virtual', [5, 2, P], bItems)
+c.goto('btn')
+c.L('empty')
+c.const_string(3, 'Nessun pak trovato.\n\nCopia i file .pak in qualsiasi cartella della memoria interna o di una chiavetta USB, poi premi Cerca di nuovo.')
+c.invoke('virtual', [5, 3], bMsg)
+c.L('btn')
+c.const_string(3, 'Cerca di nuovo'); c.invoke('virtual', [5, 3, P], bNeg)
+c.const_string(3, 'Esci'); c.invoke('virtual', [5, 3, P], bNeu)
+c.const4(3, 0); c.invoke('virtual', [5, 3], bCanc)
+c.L('sts'); c.invoke('virtual', [5], bShow); c.L('ste')
 c.return_void()
 c.L('sh'); c.return_void()
 c.try_catch_all('sts', 'ste', 'sh')
@@ -219,13 +261,11 @@ c.L('h'); c.goto('kill')
 c.try_catch_all('ts', 'te', 'h')
 c_unc = c
 
-# onClick
+# onClick(DialogInterface, int)  v0,v1, p0=v2 p1=v3 p2=v4
 c = Code(5, 3); P = 2
-c.const4(0, -1); c.if_2('ne', 4, 0, 'notplay')
-c.new_instance(0, INTENT); c.const_class(1, 'Lorg/openbor/engine/GameActivity;')
-c.invoke('direct', [0, P, 1], intInitCls)
-c.invoke('virtual', [P, 0], startAct); c.invoke('virtual', [P], finish); c.return_void()
-c.L('notplay'); c.const4(0, -2); c.if_2('ne', 4, 0, 'exit')
+c.if_z('ltz', 4, 'btn')
+c.invoke('virtual', [P, 4], m_play); c.return_void()
+c.L('btn'); c.const4(0, -3); c.if_2('eq', 4, 0, 'exit')
 c.invoke('virtual', [P], m_startScan); c.return_void()
 c.L('exit'); c.invoke('virtual', [P], finish); c.return_void()
 c_click = c
@@ -240,6 +280,9 @@ c.const4(1, 0); c.aput_object(0, 2, 1)
 c.const16(1, 7); c.invoke('virtual', [P, 2, 1], reqPerm)
 c.return_void()
 c.L('go')
+c.invoke('virtual', [P], m_paksDir); c.move_result_object(0)
+c.invoke('virtual', [P], m_libDir); c.move_result_object(1)
+c.invoke('virtual', [P, 0, 1], m_moveAll)
 c.const4(0, 0); c.iput(0, P, f_mode)
 c.new_instance(0, PD); c.invoke('direct', [0, P], pdInit)
 c.const_string(1, 'OpenBOR'); c.invoke('virtual', [0, 1], pdTitle)
@@ -278,7 +321,7 @@ c.L('scan')
 c.const4(0, 1); c.iput(0, P, f_mode)
 c.const4(8, 0)
 c.L('ts')
-c.invoke('virtual', [P], m_paksDir); c.move_result_object(7)
+c.invoke('virtual', [P], m_libDir); c.move_result_object(7)
 c.invoke('static', [], extStorage); c.move_result_object(0)
 c.const4(5, 6); c.invoke('virtual', [P, 0, 7, 5], m_scanDir); c.move_result(0)
 add_int(c, 8, 8, 0)
@@ -293,7 +336,7 @@ add_int(c, 8, 8, 0)
 c.add_lit8(4, 4, 1); c.goto('l')
 c.L('done')
 c.new_instance(0, SB); c.invoke('direct', [0], sbInit)
-c.const_string(1, 'Ultima ricerca: pak nuovi copiati: '); c.invoke('virtual', [0, 1], sbApp)
+c.const_string(1, 'Pak nuovi trovati e copiati: '); c.invoke('virtual', [0, 1], sbApp)
 c.invoke('virtual', [0, 8], sbAppI)
 c.invoke('virtual', [0], sbStr); c.move_result_object(0)
 c.iput_object(0, P, f_result)
@@ -377,13 +420,100 @@ c.invoke('virtual', [0], isClose); c.invoke('virtual', [1], osClose)
 c.return_void()
 c_copy = c
 
+# ===== TvGameActivity =====
+f_st = F(TG, 'st', '[I')
+t_init = M(TG, '<init>', 'V', []); ga_init = M(GA, '<init>', 'V', [])
+t_map = M(TG, 'mapKey', 'I', ['I'])
+t_dke = M(TG, 'dispatchKeyEvent', 'Z', [KE]); ga_dke = M(GA, 'dispatchKeyEvent', 'Z', [KE])
+t_dgm = M(TG, 'dispatchGenericMotionEvent', 'Z', [ME]); ga_dgm = M(GA, 'dispatchGenericMotionEvent', 'Z', [ME])
+t_dir = M(TG, 'dir', 'V', ['I', 'I', 'I'])
+keyDown = M(SDL, 'onNativeKeyDown', 'V', ['I']); keyUp = M(SDL, 'onNativeKeyUp', 'V', ['I'])
+kCode = M(KE, 'getKeyCode', 'I', []); kAct = M(KE, 'getAction', 'I', []); kRep = M(KE, 'getRepeatCount', 'I', [])
+mSrc = M(ME, 'getSource', 'I', []); mAct = M(ME, 'getAction', 'I', []); mAxis = M(ME, 'getAxisValue', 'F', ['I'])
+
+c = Code(1, 1); c.invoke('direct', [0], ga_init); c.return_void(); ct_init = c
+
+# mapKey(int)  v0,v1 p0=v2 p1=v3
+c = Code(4, 2)
+pairs = [(19,19),(20,20),(21,21),(22,22),(23,66),(96,29),(97,32),(99,34),(100,47),(102,54),(103,52),(104,54),(105,52),(108,66),(109,111),(4,111)]
+for i,(k,m) in enumerate(pairs):
+    c.const16(0, k); c.if_2('ne', 3, 0, 'n%d' % i); c.const16(0, m); ret(c, 0); c.L('n%d' % i)
+c.const4(0, -1); ret(c, 0)
+ct_map = c
+
+# dispatchKeyEvent(KeyEvent)  v0..v3 p0=v4 p1=v5
+c = Code(6, 2)
+c.invoke('virtual', [5], kCode); c.move_result(0)
+c.invoke('virtual', [4, 0], t_map); c.move_result(0)
+c.if_z('ltz', 0, 'sup')
+c.invoke('virtual', [5], kAct); c.move_result(1)
+c.if_z('nez', 1, 'up')
+c.invoke('virtual', [5], kRep); c.move_result(1)
+c.if_z('nez', 1, 'done')
+c.invoke('static', [0], keyDown); c.goto('done')
+c.L('up'); c.const4(2, 1); c.if_2('ne', 1, 2, 'done')
+c.invoke('static', [0], keyUp)
+c.L('done'); c.const4(0, 1); ret(c, 0)
+c.L('sup'); c.invoke('super', [4, 5], ga_dke); c.move_result(0); ret(c, 0)
+ct_dke = c
+
+def cmpl(c, a, b, cc): c.raw([0x2d | a << 8, b | cc << 8])
+def cmpg(c, a, b, cc): c.raw([0x2e | a << 8, b | cc << 8])
+def and_int(c, a, b, cc): c.raw([0x95 | a << 8, b | cc << 8])
+
+# dispatchGenericMotionEvent(MotionEvent)  v0..v6 p0=v7 p1=v8
+c = Code(9, 2); P = 7
+c.invoke('virtual', [8], mSrc); c.move_result(0)
+c.const32(1, 0x01000010); and_int(c, 0, 0, 1); c.if_2('ne', 0, 1, 'sup')
+c.invoke('virtual', [8], mAct); c.move_result(0)
+c.const4(1, 2); c.if_2('ne', 0, 1, 'sup')
+c.const16(0, 15); c.invoke('virtual', [8, 0], mAxis); c.move_result(0)
+c.const4(1, 0); cmpl(c, 1, 0, 1); c.if_z('nez', 1, 'hx')
+c.const4(0, 0); c.invoke('virtual', [8, 0], mAxis); c.move_result(0)
+c.L('hx')
+c.const16(1, 16); c.invoke('virtual', [8, 1], mAxis); c.move_result(1)
+c.const4(2, 0); cmpl(c, 2, 1, 2); c.if_z('nez', 2, 'hy')
+c.const4(1, 1); c.invoke('virtual', [8, 1], mAxis); c.move_result(1)
+c.L('hy')
+c.const32(2, 0xbf000000); c.const32(3, 0x3f000000)
+# left: x < -0.5
+cmpg(c, 4, 0, 2); c.const4(5, 0); c.if_z('gez', 4, 'a'); c.const4(5, 1); c.L('a')
+c.const4(4, 0); c.const16(6, 21); c.invoke('virtual', [P, 4, 5, 6], t_dir)
+# right: x > 0.5
+cmpl(c, 4, 0, 3); c.const4(5, 0); c.if_z('lez', 4, 'b'); c.const4(5, 1); c.L('b')
+c.const4(4, 1); c.const16(6, 22); c.invoke('virtual', [P, 4, 5, 6], t_dir)
+# up: y < -0.5
+cmpg(c, 4, 1, 2); c.const4(5, 0); c.if_z('gez', 4, 'c'); c.const4(5, 1); c.L('c')
+c.const4(4, 2); c.const16(6, 19); c.invoke('virtual', [P, 4, 5, 6], t_dir)
+# down: y > 0.5
+cmpl(c, 4, 1, 3); c.const4(5, 0); c.if_z('lez', 4, 'd'); c.const4(5, 1); c.L('d')
+c.const4(4, 3); c.const16(6, 20); c.invoke('virtual', [P, 4, 5, 6], t_dir)
+c.const4(0, 1); ret(c, 0)
+c.L('sup'); c.invoke('super', [P, 8], ga_dgm); c.move_result(0); ret(c, 0)
+ct_dgm = c
+
+# dir(idx, on, key)  v0,v1 p0=v2 p1=v3 p2=v4 p3=v5
+c = Code(6, 4)
+c.iget_object(0, 2, f_st); c.if_z('nez', 0, 'ok')
+c.const4(0, 4); c.new_array(0, 0, '[I'); c.iput_object(0, 2, f_st)
+c.L('ok')
+aget(c, 1, 0, 3); c.if_2('eq', 1, 4, 'ret')
+c.raw([0x4b | 4 << 8, 0 | 3 << 8])
+c.if_z('eqz', 4, 'up')
+c.invoke('static', [5], keyDown); c.return_void()
+c.L('up'); c.invoke('static', [5], keyUp)
+c.L('ret'); c.return_void()
+ct_dir = c
+
 dx = Dex()
 dx.addclass(C, ACT, [OCL, RUN, UEH],
-            [(f_mode, 2), (f_result, 2), (f_cur, 2), (f_prog, 2)],
+            [(f_mode, 2), (f_result, 2), (f_cur, 2), (f_prog, 2), (f_names, 2)],
             [(m_init, 0x10001, c_init)],
             [(m_onCreate, 0x4, c_oc), (m_paksDir, 1, c_paks), (m_showMenu, 1, c_menu), (m_onClick, 1, c_click),
              (m_startScan, 1, c_scan), (m_onPerm, 1, c_perm), (m_run, 1, c_run),
              (m_scanDir, 1, c_dir), (m_copy, 1, c_copy),
-             (m_crashFile, 1, c_cfile), (m_readCrash, 1, c_rcrash), (m_uncaught, 1, c_unc)])
+             (m_crashFile, 1, c_cfile), (m_libDir, 1, c_lib), (m_moveAll, 1, c_move), (m_play, 1, c_play), (m_readCrash, 1, c_rcrash), (m_uncaught, 1, c_unc)])
+dx.addclass(TG, GA, [], [(f_st, 2)], [(t_init, 0x10001, ct_init)],
+            [(t_map, 1, ct_map), (t_dke, 1, ct_dke), (t_dgm, 1, ct_dgm), (t_dir, 1, ct_dir)])
 open(sys.argv[1], 'wb').write(dx.build())
 print('ok')

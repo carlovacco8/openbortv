@@ -51,6 +51,7 @@ def insert_string(s,at):
                 if a[5]==3:a[6]=shift(a[6],at)
 def sidx(s):return strings.index(s)
 strings[strings.index('org.openbor.engine.LauncherActivity')]='org.openbor.engine.FolderLauncher'
+strings[strings.index('org.openbor.engine.GameActivity')]='org.openbor.engine.TvGameActivity'
 strings[strings.index('1.0.0')]=VERSION_NAME
 # 1) add 'banner' attr name in resource-mapped region
 BANNER=0x0101031f
