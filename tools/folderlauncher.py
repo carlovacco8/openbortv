@@ -76,6 +76,19 @@ osWrite = M(OS, 'write', 'V', ['[B', 'I', 'I'])
 osClose = M(OS, 'close', 'V', [])
 thrStr = M('Ljava/lang/Throwable;', 'toString', STR, [])
 runUi = M(C, 'runOnUiThread', 'V', [RUN])
+UEH = 'Ljava/lang/Thread$UncaughtExceptionHandler;'
+THR = 'Ljava/lang/Throwable;'
+setDefH = M('Ljava/lang/Thread;', 'setDefaultUncaughtExceptionHandler', 'V', [UEH])
+m_uncaught = M(C, 'uncaughtException', 'V', ['Ljava/lang/Thread;', THR])
+m_readCrash = M(C, 'readCrash', STR, [])
+m_crashFile = M(C, 'crashFile', FILE, [])
+stackStr = M('Landroid/util/Log;', 'getStackTraceString', STR, [THR])
+getBytes = M(STR, 'getBytes', '[B', [])
+strInitB = M(STR, '<init>', 'V', ['[B', 'I', 'I'])
+osWrite1 = M(OS, 'write', 'V', ['[B'])
+myPid = M('Landroid/os/Process;', 'myPid', 'I', [])
+killProc = M('Landroid/os/Process;', 'killProcess', 'V', ['I'])
+isFinishing = M(C, 'isFinishing', 'Z', [])
 pdInit = M(PD, '<init>', 'V', [CTX])
 pdTitle = M(PD, 'setTitle', 'V', [CS])
 pdMsg = M(PD, 'setMessage', 'V', [CS])
@@ -97,9 +110,19 @@ def sget(c, a, f): c.raw([0x60 | a << 8, 0], ref=('f', f))
 c_init = Code(1, 1); c_init.invoke('direct', [0], m_actinit); c_init.return_void()
 
 # onCreate
-c_oc = Code(2, 2)
-c_oc.invoke('super', [0, 1], m_superOnCreate)
-c_oc.invoke('virtual', [0], m_startScan)
+c_oc = Code(4, 2)
+c_oc.invoke('super', [2, 3], m_superOnCreate)
+c_oc.invoke('static', [2], setDefH)
+c_oc.invoke('virtual', [2], m_readCrash); c_oc.move_result_object(0)
+c_oc.if_z('eqz', 0, 'scan')
+c_oc.new_instance(1, SB); c_oc.invoke('direct', [1], sbInit)
+c_oc.const_string(3, "ERRORE DELL'ULTIMA VOLTA (fai una foto e mandala):\n"); c_oc.invoke('virtual', [1, 3], sbApp)
+c_oc.invoke('virtual', [1, 0], sbApp)
+c_oc.invoke('virtual', [1], sbStr); c_oc.move_result_object(0)
+c_oc.iput_object(0, 2, f_result)
+c_oc.invoke('virtual', [2], m_showMenu); c_oc.return_void()
+c_oc.L('scan')
+c_oc.invoke('virtual', [2], m_startScan)
 c_oc.return_void()
 
 # paksDir
@@ -112,6 +135,8 @@ c_paks = c
 
 # showMenu  v0..v6, p0=v7
 c = Code(8, 1); P = 7
+c.invoke('virtual', [P], isFinishing); c.move_result(0)
+c.if_z('eqz', 0, 'alive'); c.return_void(); c.L('alive')
 c.invoke('virtual', [P], m_paksDir); c.move_result_object(0)
 c.invoke('virtual', [0], flist); c.move_result_object(1)
 c.new_instance(2, SB); c.invoke('direct', [2], sbInit)
@@ -130,6 +155,7 @@ c.const_string(6, '\n'); c.invoke('virtual', [2, 6], sbApp)
 c.invoke('virtual', [2, 3], sbApp)
 c.const_string(3, '\n'); c.invoke('virtual', [2, 3], sbApp)
 c.L('nores')
+
 c.const_string(3, '\nMetti i .pak in una cartella OpenBOR (memoria interna o chiavetta USB) oppure in Download: vengono copiati da soli a ogni avvio.')
 c.invoke('virtual', [2, 3], sbApp)
 c.new_instance(6, BLD); c.invoke('direct', [6, P], bInit)
@@ -139,9 +165,56 @@ c.const_string(3, 'Gioca'); c.invoke('virtual', [6, 3, P], bPos)
 c.const_string(3, 'Cerca di nuovo'); c.invoke('virtual', [6, 3, P], bNeg)
 c.const_string(3, 'Esci'); c.invoke('virtual', [6, 3, P], bNeu)
 c.const4(3, 0); c.invoke('virtual', [6, 3], bCanc)
-c.invoke('virtual', [6], bShow)
+c.L('sts'); c.invoke('virtual', [6], bShow); c.L('ste')
 c.return_void()
+c.L('sh'); c.return_void()
+c.try_catch_all('sts', 'ste', 'sh')
 c_menu = c
+
+# crashFile  v0,v1,v2 p0=v3
+c = Code(4, 1); P = 3
+c.const4(0, 0); c.invoke('virtual', [P, 0], getExt); c.move_result_object(0)
+c.new_instance(1, FILE); c.const_string(2, 'crash.txt'); c.invoke('direct', [1, 0, 2], fileInit)
+c.return_object(1)
+c_cfile = c
+
+# readCrash -> String or null   v0..v4 p0=v5
+c = Code(6, 1); P = 5
+c.L('ts')
+c.invoke('virtual', [P], m_crashFile); c.move_result_object(0)
+c.invoke('virtual', [0], fexists); c.move_result(1)
+c.if_z('eqz', 1, 'none')
+c.new_instance(1, FIS); c.invoke('direct', [1, 0], fisInit)
+c.const16(2, 3000); c.new_array(2, 2, '[B')
+c.invoke('virtual', [1, 2], isRead); c.move_result(3)
+c.invoke('virtual', [1], isClose)
+c.invoke('virtual', [0], fdelete)
+c.if_z('lez', 3, 'none')
+c.new_instance(1, STR); c.const4(4, 0); c.invoke('direct', [1, 2, 4, 3], strInitB)
+c.L('te')
+c.return_object(1)
+c.L('none'); c.const4(1, 0); c.return_object(1)
+c.L('h'); c.const4(1, 0); c.return_object(1)
+c.try_catch_all('ts', 'te', 'h')
+c_rcrash = c
+
+# uncaughtException(Thread, Throwable)  v0..v2 p0=v3 p1=v4 p2=v5
+c = Code(6, 3); P = 3
+c.L('ts')
+c.invoke('static', [5], stackStr); c.move_result_object(0)
+c.invoke('virtual', [P], m_crashFile); c.move_result_object(1)
+c.new_instance(2, FOS); c.invoke('direct', [2, 1], fosInit)
+c.invoke('virtual', [0], getBytes); c.move_result_object(0)
+c.invoke('virtual', [2, 0], osWrite1)
+c.invoke('virtual', [2], osClose)
+c.L('te')
+c.L('kill')
+c.invoke('static', [], myPid); c.move_result(0)
+c.invoke('static', [0], killProc)
+c.return_void()
+c.L('h'); c.goto('kill')
+c.try_catch_all('ts', 'te', 'h')
+c_unc = c
 
 # onClick
 c = Code(5, 3); P = 2
@@ -291,11 +364,12 @@ c.return_void()
 c_copy = c
 
 dx = Dex()
-dx.addclass(C, ACT, [OCL, RUN],
+dx.addclass(C, ACT, [OCL, RUN, UEH],
             [(f_mode, 2), (f_result, 2), (f_cur, 2), (f_prog, 2)],
             [(m_init, 0x10001, c_init)],
             [(m_onCreate, 0x4, c_oc), (m_paksDir, 1, c_paks), (m_showMenu, 1, c_menu), (m_onClick, 1, c_click),
              (m_startScan, 1, c_scan), (m_onPerm, 1, c_perm), (m_run, 1, c_run),
-             (m_scanRoot, 1, c_root), (m_scanDir, 1, c_dir), (m_copy, 1, c_copy)])
+             (m_scanRoot, 1, c_root), (m_scanDir, 1, c_dir), (m_copy, 1, c_copy),
+             (m_crashFile, 1, c_cfile), (m_readCrash, 1, c_rcrash), (m_uncaught, 1, c_unc)])
 open(sys.argv[1], 'wb').write(dx.build())
 print('ok')

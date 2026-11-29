@@ -1,2 +1,2 @@
-- Durante la ricerca e la copia dei pak compare una finestra "copia in corso". Prima lo schermo restava vuoto e sembrava che l'app si fosse chiusa.
-- Con pak grandi o numerosi la prima copia può richiedere qualche minuto. Agli avvii successivi vengono copiati solo i pak nuovi.
+- Se l'app si chiude per un errore, all'avvio successivo mostra il messaggio d'errore dentro la finestra iniziale, così si può fotografare e correggere.
+- Controlli in più per evitare chiusure quando compare la finestra iniziale.
